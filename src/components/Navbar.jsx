@@ -6,14 +6,8 @@ function Navbar() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-    });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
+    supabase.auth.getSession().then(({ data: { session } }) => setUser(session?.user ?? null));
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
     return () => authListener.subscription.unsubscribe();
   }, []);
 
@@ -23,38 +17,30 @@ function Navbar() {
   };
 
   return (
-    <nav style={{ 
-      padding: '15px', 
-      backgroundColor: '#0F5132', 
-      color: 'white', 
-      display: 'flex', 
-      justifyContent: 'space-between', 
-      alignItems: 'center'
-    }}>
-      <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>IIUC ReFind</h2>
-        <Link to="/" style={{ color: 'white', textDecoration: 'none' }}>Home</Link>
-        <Link to="/post" style={{ color: 'white', textDecoration: 'none' }}>Post Item</Link>
+    <nav className="navbar">
+      <div className="nav-links">
+        <h2 className="nav-logo">IIUC ReFind</h2>
+        <Link to="/">Home</Link>
+        <Link to="/post">Post Item</Link>
         
         {user && (
-          <Link to="/dashboard" style={{ color: '#D4AF37', textDecoration: 'none', fontWeight: 'bold' }}>
+          <Link to="/dashboard" style={{ color: '#D4AF37', fontWeight: 'bold' }}>
             Dashboard
           </Link>
         )}
       </div>
       
-      <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+      <div className="nav-links">
         {user ? (
           <>
-            <span style={{ fontSize: '14px', color: '#D4AF37' }}>{user.email}</span>
-            <button onClick={handleLogout} style={{ padding: '8px 15px', backgroundColor: '#dc3545', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>Logout</button>
+            <span style={{ fontSize: '14px', color: '#ccc' }}>{user.email}</span>
+            <button onClick={handleLogout} className="btn btn-red">Logout</button>
           </>
         ) : (
-          <Link to="/login" style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold' }}>Login</Link>
+          <Link to="/login" className="btn btn-gold">Login</Link>
         )}
       </div>
     </nav>
   );
 }
-
 export default Navbar;

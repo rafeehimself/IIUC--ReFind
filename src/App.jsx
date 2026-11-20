@@ -5,6 +5,7 @@ import PostItem from './pages/PostItem';
 import Dashboard from './pages/Dashboard';
 import ItemDetails from './pages/ItemDetails';
 import Navbar from './components/Navbar';
+import './App.css'; 
 
 function App() {
   return (
@@ -15,8 +16,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/post" element={<PostItem />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        {/* 👇 আইটেম ডিটেইলসের রাউট */}
-        <Route path="/item/:id" element={<ItemDetails />} /> 
+        <Route path="/item/:id" element={<ItemDetails />} />
       </Routes>
     </BrowserRouter>
   );
