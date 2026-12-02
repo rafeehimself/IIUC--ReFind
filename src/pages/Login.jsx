@@ -1,52 +1,88 @@
 import { useState } from 'react';
-import { supabase } from '../supabaseClient';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { LogIn, Mail, Lock } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import toast from 'react-hot-toast';
 
-function Login() {
-  const [isLogin, setIsLogin] = useState(true);
+export default function Login() {
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
-  const handleAuth = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    if (isLogin) {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) alert("Login Error: " + error.message);
-      else { alert("Successfully Logged In! 🎉"); navigate('/'); }
-    } else {
-      const { error } = await supabase.auth.signUp({ email, password });
-      if (error) alert("Sign Up Error: " + error.message);
-      else { alert("Registration Successful! You can now login."); setIsLogin(true); }
+    try {
+      await signIn(email, password);
+      toast.success('Welcome back to IIUC ReFind!');
+      navigate('/dashboard');
+    } catch (err) {
+      toast.error(err.message || 'Invalid login credentials');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
-    <div className="form-container">
-      <h2 style={{ textAlign: 'center', color: '#0F5132', marginTop: 0 }}>{isLogin ? 'Student Login' : 'Create an Account'}</h2>
-      <form onSubmit={handleAuth}>
-        <div className="form-group">
-          <label>Email Address</label>
-          <input type="email" className="form-control" placeholder="Enter your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+    <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-md border border-slate-200 p-8">
+        <div className="text-center mb-8">
+          <div className="w-12 h-12 rounded-xl bg-iiuc-green/10 text-iiuc-green flex items-center justify-center mx-auto mb-3">
+            <LogIn className="w-6 h-6" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-iiuc-dark">Student & Staff Login</h1>
+          <p className="text-sm text-slate-500 mt-1">Sign in to report or claim campus items</p>
         </div>
-        <div className="form-group">
-          <label>Password</label>
-          <input type="password" className="form-control" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
-        <button type="submit" disabled={loading} className="btn btn-green">
-          {loading ? 'Processing...' : (isLogin ? 'Log In' : 'Sign Up')}
-        </button>
-      </form>
-      <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '14px', color: '#666' }}>
-        {isLogin ? "Don't have an account? " : "Already have an account? "}
-        <span onClick={() => setIsLogin(!isLogin)} style={{ color: '#D4AF37', fontWeight: 'bold', cursor: 'pointer' }}>
-          {isLogin ? 'Register here' : 'Login here'}
-        </span>
-      </p>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Email Address</label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="c2210xx@ugrad.iiuc.ac.bd"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-iiuc-green text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-iiuc-green text-sm"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-iiuc-green hover:bg-iiuc-dark text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-60"
+          >
+            {loading ? 'Signing in...' : 'Sign In'}
+          </button>
+        </form>
+
+        <p className="text-center text-sm text-slate-600 mt-6">
+          Don’t have an account?{' '}
+          <Link to="/register" className="font-bold text-iiuc-green hover:underline">
+            Register Now
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
-export default Login;

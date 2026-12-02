@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-iiuc-green: #0B6623;
+  --color-iiuc-dark: #063B14;
+  --color-iiuc-emerald: #138A36;
+  --color-iiuc-cream: #F8FAF7;
+  --color-iiuc-sand: #EFF4EC;
+  --color-iiuc-gold: #C9A227;
+}
+
+@layer base {
+  body {
+    @apply bg-iiuc-cream text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-300;
+  }
+}
