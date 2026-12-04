@@ -1,153 +1,180 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { UserPlus, BadgeCheck } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
 
 export default function Register() {
-  const { signUp } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    fullName: '',
-    studentId: '',
+    full_name: '',
+    email: '',
     department: 'CSE',
     phone: '',
-    email: '',
     password: '',
   });
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+  // ইমেইলের @-এর আগের অংশ অটোমেটিক Student ID হিসেবে বের করা
+  const extractedId = formData.email.includes('@')
+    ? formData.email.split('@')[0].trim().toUpperCase()
+    : '';
 
-  const handleSubmit = async (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    try {
-      await signUp(formData);
-      toast.success('Account created successfully!');
-      navigate('/dashboard');
-    } catch (err) {
-      toast.error(err.message || 'Registration failed');
-    } finally {
-      setLoading(false);
+    if (!extractedId) {
+      toast.error('Please enter a valid email address');
+      return;
     }
+
+    setLoading(true);
+    const { data, error } = await supabase.auth.signUp({
+      email: formData.email.trim(),
+      password: formData.password,
+      options: {
+        data: {
+          full_name: formData.full_name,
+          student_id: extractedId,
+          department: formData.department,
+          phone: formData.phone,
+        },
+      },
+    });
+
+    if (error) {
+      toast.error(error.message);
+      setLoading(false);
+      return;
+    }
+
+    if (data?.user) {
+      await supabase.from('profiles').upsert([
+        {
+          id: data.user.id,
+          full_name: formData.full_name,
+          student_id: extractedId,
+          department: formData.department,
+          phone: formData.phone,
+        },
+      ]);
+    }
+
+    setLoading(false);
+    toast.success(`Welcome ${formData.full_name}! ID (${extractedId}) registered.`);
+    navigate('/dashboard');
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="max-w-lg w-full bg-white rounded-2xl shadow-md border border-slate-200 p-8">
-        <div className="text-center mb-7">
-          <div className="w-12 h-12 rounded-xl bg-iiuc-green/10 text-iiuc-green flex items-center justify-center mx-auto mb-3">
-            <UserPlus className="w-6 h-6" />
-          </div>
-          <h1 className="text-2xl font-extrabold text-iiuc-dark">Create IIUC ReFind Account</h1>
-          <p className="text-sm text-slate-500 mt-1">Join the verified IIUC campus recovery network</p>
+    <div className="max-w-md mx-auto my-12 px-4">
+      <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-3xl p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="w-12 h-12 rounded-2xl bg-iiuc-green/10 text-iiuc-green dark:text-emerald-400 flex items-center justify-center mb-4">
+          <UserPlus className="w-6 h-6" />
         </div>
+        <h1 className="text-2xl font-extrabold text-iiuc-dark dark:text-white">
+          Student Registration
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Your Student ID is automatically generated from your email prefix.
+        </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Full Name</label>
-              <input
-                type="text"
-                name="fullName"
-                required
-                value={formData.fullName}
-                onChange={handleChange}
-                placeholder="Arrafi Rahman"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-iiuc-green text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Student / Staff ID</label>
-              <input
-                type="text"
-                name="studentId"
-                required
-                value={formData.studentId}
-                onChange={handleChange}
-                placeholder="C221045"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-iiuc-green text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Department</label>
-              <select
-                name="department"
-                value={formData.department}
-                onChange={handleChange}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-iiuc-green text-sm bg-white"
-              >
-                <option value="CSE">CSE</option>
-                <option value="EEE">EEE</option>
-                <option value="CCE">CCE</option>
-                <option value="ETE">ETE</option>
-                <option value="BBA">BBA</option>
-                <option value="EB">Economics & Banking</option>
-                <option value="ELL">English (ELL)</option>
-                <option value="Law">Law</option>
-                <option value="Pharmacy">Pharmacy</option>
-                <option value="QSIS">QSIS / DIS / SHIS</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Phone Number</label>
-              <input
-                type="tel"
-                name="phone"
-                required
-                value={formData.phone}
-                onChange={handleChange}
-                placeholder="018XXXXXXXX"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-iiuc-green text-sm"
-              />
-            </div>
-          </div>
-
+        <form onSubmit={handleRegister} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Email Address</label>
+            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">
+              Full Name *
+            </label>
             <input
-              type="email"
-              name="email"
+              type="text"
               required
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="student@ugrad.iiuc.ac.bd"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-iiuc-green text-sm"
+              placeholder="e.g., Arrafi Rahman"
+              value={formData.full_name}
+              onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-iiuc-green"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Password</label>
+            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">
+              Student / Personal Email *
+            </label>
+            <input
+              type="email"
+              required
+              placeholder="e.g., c243168@ugrad.iiuc.ac.bd"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-iiuc-green"
+            />
+            {extractedId && (
+              <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-iiuc-sand dark:bg-slate-800 text-xs font-bold text-iiuc-green dark:text-emerald-400">
+                <BadgeCheck className="w-4 h-4" />
+                Auto Student ID: {extractedId}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">
+                Department
+              </label>
+              <select
+                value={formData.department}
+                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-iiuc-green"
+              >
+                <option>CSE</option>
+                <option>EEE</option>
+                <option>CCE</option>
+                <option>BBA</option>
+                <option>Pharmacy</option>
+                <option>Law</option>
+                <option>ELL</option>
+                <option>QSIS / DIS</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">
+                Phone / WhatsApp *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="01XXXXXXXXX"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-iiuc-green"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">
+              Password *
+            </label>
             <input
               type="password"
-              name="password"
               required
               minLength={6}
-              value={formData.password}
-              onChange={handleChange}
               placeholder="Minimum 6 characters"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-iiuc-green text-sm"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-iiuc-green"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-iiuc-green hover:bg-iiuc-dark text-white font-bold py-3 rounded-xl transition-colors mt-2 disabled:opacity-60"
+            className="w-full bg-iiuc-green hover:bg-iiuc-dark text-white font-bold py-3 rounded-xl shadow-sm transition-colors cursor-pointer"
           >
-            {loading ? 'Creating Account...' : 'Register Account'}
+            {loading ? 'Creating Profile...' : 'Create Student Profile'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-slate-600 mt-6">
-          Already registered?{' '}
-          <Link to="/login" className="font-bold text-iiuc-green hover:underline">
+        <p className="text-center text-xs text-slate-600 dark:text-slate-400 mt-5">
+          Already have an account?{' '}
+          <Link to="/login" className="font-bold text-iiuc-green dark:text-emerald-400 hover:underline">
             Sign In
           </Link>
         </p>
