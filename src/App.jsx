@@ -10,6 +10,7 @@ import ReportItem from './pages/ReportItem';
 import ItemDetails from './pages/ItemDetails';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import AdminDashboard from './pages/admin/AdminDashboard';
 import Dashboard from './pages/Dashboard';
 
 export default function App() {
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             </Routes>
           </main>
           <Footer />
